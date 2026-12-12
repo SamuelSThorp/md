@@ -1,4 +1,3 @@
-cat << 'EOF' > ~/Sync/Folio/.github/workflows/build-rss.yml
 name: Build RSS Feed
 
 on:
@@ -86,4 +85,3 @@ jobs:
             git pull --rebase origin main
             git push
           fi
-EOF
