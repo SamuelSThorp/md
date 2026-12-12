@@ -1,9 +1,11 @@
+cat << 'EOF' > ~/Sync/Folio/.github/workflows/build-rss.yml
 name: Build RSS Feed
 
 on:
   push:
     branches: [ main ]
     paths: [ '**.md' ]
+  workflow_dispatch:
 
 concurrency:
   group: build-rss
@@ -20,21 +22,28 @@ jobs:
 
       - name: Generate rss.xml from Markdown front matter
         run: |
-          python3 - << 'EOF'
+          python3 - << 'PYEOF'
           import glob, re, email.utils, xml.sax.saxutils as x
 
           SITE_URL = "https://md.thorp.uk"
           EXCLUDE = {"index.md", "cheatsheet.md", "README.md", "faith.md", "poetry.md", "reading.md", "vision.md"}
 
+          def read_fm(p):
+              text = open(p, encoding="utf-8").read()
+              m = re.match(r"^---\s*\n(.*?)\n---", text, re.S)
+              return dict(re.findall(r'^(\w+):\s*"?(.*?)"?\s*$', m.group(1), re.M)) if m else {}
+
+          index_fm = read_fm("index.md")
+          channel_title = index_fm.get("title", "Samuel S. Thorp — Markdown Folio")
+          channel_desc = index_fm.get("description", "Notes, essays, and experiments on the Markdown web.")
+
           items = []
           for path in glob.glob("**/*.md", recursive=True):
               if path in EXCLUDE or path.startswith("."):
                   continue
-              text = open(path, encoding="utf-8").read()
-              m = re.match(r"^---\s*\n(.*?)\n---", text, re.S)
-              if not m:
+              fm = read_fm(path)
+              if not fm:
                   continue
-              fm = dict(re.findall(r'^(\w+):\s*"?(.*?)"?\s*$', m.group(1), re.M))
               title = fm.get("title", path)
               pub = fm.get("pubDate", "")
               desc = fm.get("description", "")
@@ -55,9 +64,9 @@ jobs:
           rss = f"""<?xml version="1.0" encoding="UTF-8"?>
           <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
             <channel>
-              <title>Samuel S. Thorp — Markdown Folio</title>
+              <title>{x.escape(channel_title)}</title>
               <link>{SITE_URL}/index.md</link>
-              <description>Faith reflections, poetry, reading commentary, and vision loss updates on the Markdown web.</description>
+              <description>{x.escape(channel_desc)}</description>
               <language>en-gb</language>
               <atom:link href="{SITE_URL}/rss.xml" rel="self" type="application/rss+xml"/>
           {xml_items}
@@ -65,7 +74,7 @@ jobs:
           </rss>
           """
           open("rss.xml", "w", encoding="utf-8").write(rss)
-          EOF
+          PYEOF
 
       - name: Commit updated rss.xml
         run: |
@@ -77,3 +86,4 @@ jobs:
             git pull --rebase origin main
             git push
           fi
+EOF
