@@ -1,5 +1,5 @@
 ---
-title: "Samuel S. Thorp — Markdown Web"
+title: "Samuel S. Thorp — Markdown Folio"
 author: "Samuel S. Thorp"
 pubDate: "Wed, 18 Nov 2026 21:20:00 GMT"
 description: "Notes, essays, and experiments on the Markdown web."
